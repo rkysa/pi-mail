@@ -57,7 +57,7 @@ git -C "$PRIMARY" fetch origin --prune &&
 - Use test-driven development for features and for bug fixes. Write a focused test, confirm it fails for the expected reason, make the smallest change that passes, then rerun the relevant tests.
 - Almost no code comments; names and types should explain the code.
 - Unrelated problems go in separate commits or PRs.
-- The checks to run before opening a PR are `npm ci`, `npm run typecheck`, `npm run test:coverage`, `npm run test:integration` and `npm pack --dry-run`, and then the PR's own checks.
+- The checks to run before opening a PR are `npm ci`, `npm run typecheck`, `npm run test:coverage`, `npm run test:integration` and `npm pack --dry-run`, and then the PR's own checks including SonarQube.
 - Tests use the fake server in `test/integration/fake-inbox.ts`, never a real mailbox or a saved token.
 - After failing at the same thing twice, stop and report evidence, hypotheses and options.
 - Update `CHANGELOG.md` and `README.md` when users notice the change.
