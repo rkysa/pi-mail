@@ -4,8 +4,8 @@ import { completeAction, parseAction } from "../src/command.ts";
 
 test("an empty command shows the status, an unknown one is not guessed", () => {
   assert.equal(parseAction(""), "status");
-  assert.equal(parseAction(" Rules "), "rules");
-  assert.equal(parseAction("send"), undefined);
+  assert.equal(parseAction(" Setup "), "setup");
+  assert.equal(parseAction("rules"), undefined);
 });
 
 test("actions are completed", () => {

@@ -19,7 +19,7 @@ test("a credential is the plain value or a command", () => {
   for (const wrong of ["", "!", "! ", "${TOKEN}", "a b", "a\nb"]) { assert.throws(() => credential(wrong), /token/i, JSON.stringify(wrong)); }
 });
 
-test("the token is shared by projects, the mailbox and rules are not", t => {
+test("the token is shared by projects, the mailbox is not", t => {
   const agentDir = tempDir(t);
   const shop = new AccountStore(agentDir, "/work/shop"), blog = new AccountStore(agentDir, "/work/blog");
   assert.equal(shop.load(), undefined);
@@ -45,10 +45,10 @@ test("a project can be forgotten with or without the shared token", t => {
   assert.equal(store.server(), undefined);
 });
 
-test("a damaged file, or one with unknown rules, is refused rather than guessed", t => {
+test("a damaged file is refused rather than guessed", t => {
   const store = new AccountStore(tempDir(t), "/work/shop");
   store.save(account);
-  for (const text of ["{", "null", JSON.stringify({ address: "shop@example.com" }), JSON.stringify({ address: "shop@example.com", rules: { replies: "always", newEmails: "ask", approved: [] } })]) {
+  for (const text of ["{", "null", "{}", JSON.stringify({ address: "shop" })]) {
     writeFileSync(store.mailboxPath, text);
     assert.throws(() => store.load(), /\/mail setup/);
   }

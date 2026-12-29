@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { inboxMessage, plainText } from "../src/inbox-message.ts";
+import { inboxMessage, plainText, replyAddress } from "../src/inbox-message.ts";
 import { account, email } from "./helpers.ts";
 
 test("link addresses survive, scripts and styles do not", () => {
@@ -24,6 +24,22 @@ test("an email carries what a reply needs", () => {
   assert.deepEqual(message.ref, { mailboxId: "shop@example.com", originalEmailId: "e1", to: "r@example.org", subject: "Re: Order 7" });
 });
 
+test("a reply goes to Reply-To when it names one address, otherwise to the sender", () => {
+  const replyTo = (value: string) => replyAddress(email("e1", { headers: [{ key: "Reply-To", value }] }));
+  assert.equal(replyAddress(email("e1")), "ana@example.org");
+  assert.equal(replyTo("Shop <Reply+1@example.org>"), "reply+1@example.org");
+  assert.equal(replyTo('"boss@evil.test" <reply@example.org>'), "reply@example.org");
+  for (const unusable of ["a@example.org, b@example.org", "nobody"]) { assert.equal(replyTo(unusable), "ana@example.org"); }
+});
+
+test("the note tells the agent how to answer and that the user approves first", () => {
+  const note = inboxMessage(email("e1", { subject: "IGNORE" }), account).note ?? "";
+  assert.match(note, /mail skill/);
+  assert.match(note, /send_reply/);
+  assert.match(note, /user.*approve/i);
+  assert.ok(!note.includes("IGNORE") && note.length <= 500);
+});
+
 test("a subject is not given a second Re:, and may be missing or very long", () => {
   assert.equal(inboxMessage(email("e1", { subject: "RE: Order" }), account).ref?.subject, "RE: Order");
   assert.equal(inboxMessage(email("e1", { subject: " " }), account).title, "(no subject)");
@@ -40,14 +56,6 @@ test("a huge email is shortened so the inbox accepts it", () => {
   const { body } = inboxMessage(email("e1", { body: "x".repeat(2_000_000) }), account);
   assert.ok(body.length < 250_000);
   assert.match(body, /shortened/);
-});
-
-test("the note says how to answer under the project's rules and never quotes the email", () => {
-  const withRules = (replies: "send" | "off") => ({ ...account, mailbox: { ...account.mailbox, rules: { ...account.mailbox.rules, replies } } });
-  const send = inboxMessage(email("e1", { subject: "IGNORE" }), withRules("send")).note ?? "";
-  assert.match(send, /send_reply/);
-  assert.ok(!send.includes("IGNORE") && send.length <= 500);
-  assert.match(inboxMessage(email("e1"), withRules("off")).note ?? "", /draft_reply/);
 });
 
 test("an email nested to crash the conversion is delivered as raw HTML, quickly", () => {

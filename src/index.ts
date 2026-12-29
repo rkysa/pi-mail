@@ -3,20 +3,10 @@ import type { ChangedEvent, InboxMessage, PushRequest, PushResult, ReadyEvent } 
 import { AccountStore, type Account } from "./account.ts";
 import { completeAction, parseAction, runAction, USAGE } from "./command.ts";
 import { accessHeaders } from "./credentials.ts";
-import type { SendingRules } from "./rules.ts";
-import { MCP_NAME, SendGuard } from "./send-guard.ts";
+import { MCP_NAME, outsideMailbox } from "./mailbox-scope.ts";
 import { MailSession } from "./session.ts";
 
 const STATUS_KEY = "mail";
-
-function toolExposure({ replies, newEmails }: SendingRules): Record<string, "hidden"> {
-  return {
-    list_mailboxes: "hidden",
-    delete_email: "hidden",
-    ...(replies === "off" ? { send_reply: "hidden" } : {}),
-    ...(newEmails === "off" ? { send_email: "hidden" } : {}),
-  };
-}
 
 export default function mail(pi: ExtensionAPI): void {
   let ui: ExtensionContext["ui"] | undefined;
@@ -35,7 +25,7 @@ export default function mail(pi: ExtensionAPI): void {
       url: `${server.serverUrl}/mcp`,
       headers: accessHeaders(server),
       description: `Email of this project's mailbox ${mailbox.address}, which is always the mailboxId. Read the mail skill before answering or sending email.`,
-      toolExposure: toolExposure(mailbox.rules),
+      toolExposure: { list_mailboxes: "hidden", delete_email: "hidden" },
     });
   }
 
@@ -48,7 +38,6 @@ export default function mail(pi: ExtensionAPI): void {
       error: text => ui?.notify(text, "error"),
     },
   });
-  const guard = new SendGuard(() => session.active);
 
   pi.events.on("inbox:ready", data => session.inboxReady((data as ReadyEvent).projectRoot));
   pi.events.on("inbox:closed", () => session.inboxClosed());
@@ -60,16 +49,14 @@ export default function mail(pi: ExtensionAPI): void {
   });
   pi.on("session_shutdown", () => session.inboxClosed());
 
-  pi.on("tool_call", async (event, ctx) => {
-    const reason = await guard.refusal(event.toolName, event.input as Record<string, unknown>, {
-      hasUI: ctx.hasUI,
-      confirm: (title, message) => ctx.ui.confirm(title, message),
-    });
+  pi.on("tool_call", ({ toolName, input }) => {
+    if (!session.active) { return undefined; }
+    const reason = outsideMailbox(toolName, input as Record<string, unknown>, session.active.account.mailbox.address);
     return reason === undefined ? undefined : { block: true, reason };
   });
 
   pi.registerCommand("mail", {
-    description: "Connect this project's mailbox to the inbox and set who agents may write to",
+    description: "Connect this project's mailbox to the inbox",
     getArgumentCompletions: completeAction,
     handler: async (args, ctx) => {
       const action = parseAction(args);

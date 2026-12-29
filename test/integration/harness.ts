@@ -36,8 +36,6 @@ export interface StartOptions {
   responses?: FauxResponseStep[];
   /** Answers for the questions of `/mail`, in order. A number picks an option. */
   answers?: (string | number)[];
-  /** The user's answer when asked to approve an email. */
-  approve?: boolean;
   /** Loads pi-mail from this package folder, as pi does, instead of from the source. */
   packageRoot?: string;
 }
@@ -45,7 +43,7 @@ export interface StartOptions {
 const plainTheme = { fg: (_color: string, text: string) => text, bold: (text: string) => text };
 const inboxRoot = dirname(dirname(fileURLToPath(import.meta.resolve("@ranalubis/pi-inbox"))));
 
-export async function startPi(t: TestContext, { cwd, agentDir, responses = [], answers = [], approve = true, packageRoot }: StartOptions) {
+export async function startPi(t: TestContext, { cwd, agentDir, responses = [], answers = [], packageRoot }: StartOptions) {
   const model = fauxProvider({ tokensPerSecond: 100_000 });
   model.setResponses(responses);
   const modelRuntime = await ModelRuntime.create({ authPath: join(agentDir, "auth.json"), modelsPath: join(agentDir, "models.json") });
@@ -58,11 +56,11 @@ export async function startPi(t: TestContext, { cwd, agentDir, responses = [], a
   const { session } = await createAgentSession({
     cwd, agentDir, model: model.getModel(), modelRuntime, resourceLoader, settingsManager, sessionManager: SessionManager.inMemory(cwd),
   });
-  const errors: string[] = [], notices: string[] = [], confirmations: string[] = [], statuses = new Map<string, string | undefined>();
+  const errors: string[] = [], notices: string[] = [], statuses = new Map<string, string | undefined>();
   const uiContext = {
     notify: (text: string) => { notices.push(text); },
     setStatus: (key: string, text: string | undefined) => { statuses.set(key, text); },
-    confirm: async (title: string, message: string) => { confirmations.push(`${title}\n${message}`); return approve; },
+    confirm: async () => true,
     input: async () => answers.shift(),
     select: async (_title: string, options: string[]) => options[Number(answers.shift())],
     custom: (factory: (tui: TUI, theme: unknown, keybindings: unknown, done: (value: unknown) => void) => Component) => new Promise(resolve => {
@@ -80,7 +78,7 @@ export async function startPi(t: TestContext, { cwd, agentDir, responses = [], a
   const quit = async () => { if (!stopped) { stopped = true; await stop(); } };
   t.after(quit);
   if (!api) { throw new Error("extensions did not load"); }
-  return { session, resourceLoader, model, pi: api, errors, notices, confirmations, quit, status: (key: string) => statuses.get(key) };
+  return { session, resourceLoader, model, pi: api, errors, notices, quit, status: (key: string) => statuses.get(key) };
 }
 
 export function inboxReadResult(session: AgentSession): string | undefined {

@@ -2,7 +2,6 @@ import { createHash } from "node:crypto";
 import { basename, join } from "node:path";
 import { isAddress } from "./address.ts";
 import { PrivateFile } from "./private-file.ts";
-import { NEW_EMAIL_RULES, parseApproved, REPLY_RULES, type SendingRules } from "./rules.ts";
 
 /** Shared by all projects. A credential is the value itself, or `!command` that prints it. */
 export interface ServerAccess {
@@ -13,7 +12,6 @@ export interface ServerAccess {
 
 export interface Mailbox {
   address: string;
-  rules: SendingRules;
 }
 
 export interface Account {
@@ -42,28 +40,15 @@ export function credential(input: string): string {
   return text;
 }
 
-const oneOf = <T extends string>(allowed: readonly T[], value: unknown): T => {
-  const found = allowed.find(item => item === value);
-  if (found === undefined) { throw new Error("unknown sending rule"); }
-  return found;
-};
-
 function parseServer(value: unknown): ServerAccess {
   const { serverUrl, clientId, clientSecret } = value as Record<keyof ServerAccess, string>;
   return { serverUrl: serverOrigin(serverUrl), clientId: credential(clientId), clientSecret: credential(clientSecret) };
 }
 
 function parseMailbox(value: unknown): Mailbox {
-  const { address, rules } = value as { address: unknown; rules: Record<keyof SendingRules, unknown> };
-  if (!isAddress(address) || !Array.isArray(rules.approved)) { throw new Error("incomplete mailbox"); }
-  return {
-    address,
-    rules: {
-      replies: oneOf(REPLY_RULES, rules.replies),
-      newEmails: oneOf(NEW_EMAIL_RULES, rules.newEmails),
-      approved: parseApproved(rules.approved.join(" ")),
-    },
-  };
+  const { address } = value as { address: unknown };
+  if (!isAddress(address)) { throw new Error("incomplete mailbox"); }
+  return { address };
 }
 
 function projectDirectory(projectRoot: string): string {

@@ -2,10 +2,12 @@ import { convert } from "html-to-text";
 import { Parser } from "htmlparser2";
 import type { InboxMessage } from "@ranalubis/pi-inbox/contract";
 import type { Account } from "./account.ts";
+import { singleAddress } from "./address.ts";
 import type { Email } from "./mail-server.ts";
-import { replyAddress, type SendingRules } from "./rules.ts";
 
 export const SOURCE = "email";
+const HOW_TO_ANSWER =
+  'Read the mail skill before you answer. The user approves every email before it is sent. Then call send_reply on the MCP server "email" with every field of the ref and your answer as bodyHtml.';
 const MAX_BODY_CHARS = 200_000;
 const MAX_SUBJECT_CHARS = 300;
 /** Deeper HTML overflows the stack of html-to-text or keeps it busy for minutes. */
@@ -48,9 +50,9 @@ function replySubject(subject: string): string {
   return /^re:/i.test(short) ? short : `Re: ${short}`;
 }
 
-function howToAnswer({ replies }: SendingRules): string {
-  const tool = replies === "off" ? "draft_reply (the user sends it)" : "send_reply";
-  return `Read the mail skill before you answer. To answer, call ${tool} on the MCP server "email" with every field of the ref and your answer as bodyHtml.`;
+export function replyAddress({ sender, headers }: Email): string {
+  const replyTo = headers.find(({ key }) => key.toLowerCase() === "reply-to")?.value;
+  return (replyTo && singleAddress(replyTo)) || sender.toLowerCase();
 }
 
 export function inboxMessage(email: Email, { server, mailbox }: Account): InboxMessage {
@@ -65,6 +67,6 @@ export function inboxMessage(email: Email, { server, mailbox }: Account): InboxM
     occurredAt: email.date,
     url: `${server.serverUrl}/mailbox/${encodeURIComponent(mailbox.address)}/emails/inbox`,
     ref: { mailboxId: mailbox.address, originalEmailId: email.id, to: replyAddress(email), subject: replySubject(email.subject) },
-    note: howToAnswer(mailbox.rules),
+    note: HOW_TO_ANSWER,
   };
 }

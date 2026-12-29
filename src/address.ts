@@ -2,8 +2,6 @@ const ADDRESS = /^[^\s@,;:<>()"\\]+@[a-z\d-]+(?:\.[a-z\d-]+)+$/i;
 
 export const isAddress = (value: unknown): value is string => typeof value === "string" && ADDRESS.test(value);
 
-export const domainOf = (address: string): string => address.slice(address.lastIndexOf("@") + 1).toLowerCase();
-
 /** The address in `Name <address>` or a bare address, or undefined when the header names none or several. */
 export function singleAddress(header: string): string | undefined {
   const text = header.trim();

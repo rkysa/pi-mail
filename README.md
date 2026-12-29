@@ -1,6 +1,6 @@
 # pi-mail
 
-Connects an [Agentic Inbox](https://github.com/cloudflare/agentic-inbox) mailbox to the [pi](https://pi.dev) coding agent. New email arrives in [pi-inbox](https://github.com/rkysa/pi-inbox), which wakes the agent when it is idle. The agent answers with the tools of Agentic Inbox's own MCP server, within the sending rules you choose.
+Connects an [Agentic Inbox](https://github.com/cloudflare/agentic-inbox) mailbox to the [pi](https://pi.dev) coding agent. New email arrives in [pi-inbox](https://github.com/rkysa/pi-inbox), which wakes the agent when it is idle. The agent answers with the tools of Agentic Inbox's own MCP server, and its skill tells it to ask you before it sends an email.
 
 ## Install
 
@@ -24,36 +24,27 @@ Then start pi in the project's primary checkout, in the session that owns the in
 1. **Server address**, such as `https://inbox.example.com`.
 2. **Access client ID and secret.** Enter the value, or `!command` to read it from a password manager each time, for example `!security find-generic-password -a pi -s agentic-inbox-client-secret -w`. The secret is hidden while you type.
 3. **Mailbox**, chosen from those on the server.
-4. **Sending rules**, see below.
 
 The token is checked before anything is saved. Run setup again to change something; an empty answer keeps the saved value.
 
-The server address and token are shared by your projects, in `~/.pi/agent/mail/server.json`. The mailbox and rules are in `~/.pi/agent/mail/<project>-<hash>/mailbox.json`. Both are outside the repository and readable only by you.
+The server address and token are shared by your projects, in `~/.pi/agent/mail/server.json`. The mailbox is in `~/.pi/agent/mail/<project>-<hash>/mailbox.json`. Both files are outside the repository and readable only by you.
 
-Do not also add the server to `mcp.json`: the sending rules would not apply to that entry.
+Do not also add the server to `mcp.json`: that entry would not be limited to this project's mailbox.
 
-## Sending rules
+## Sending email
 
-| | Choices |
-|---|---|
-| **Replies** | **Send without asking, only to the original sender** (default) · Ask me before every reply · Drafts only |
-| **New emails** | **Ask me first, except for addresses I approve** (default) · Drafts only |
-| **Approved addresses** | None by default. Addresses (`ana@example.com`) or whole domains (`@example.com`, without subdomains) |
+The package's `mail` skill tells the agent to show you every email and wait for your approval before it sends it. If [pi-chatto](https://github.com/rkysa/pi-chatto) is connected, the agent also asks you in Chatto, and you can approve there. To allow some emails without asking, say so in the session or in the project's `AGENTS.md`.
 
-- A reply follows the email's `Reply-To` address. If that is in a different domain than the sender, and you have not approved it, pi asks you first.
-- When pi asks, it shows the recipient, subject and text. If the text would hide part of the HTML, such as an image, it shows the full HTML.
-- Where nobody can be asked, for example in print mode, an email that needs approval is not sent.
-- Email is always sent from the project's mailbox. Other mailboxes and deleting are blocked.
+**This is guidance, not a security barrier.** Nothing in the code stops an agent from sending without asking, for example when a cleverly written email misleads it.
 
-**These rules guide the agent; they are not a security barrier.** The access token opens every mailbox on the server, and an agent with shell access could read the token and call the server itself.
+The code does enforce two limits on the email tools: they work only with the project's own mailbox, and they cannot delete email. The access token itself opens every mailbox on the server, and an agent with shell access could read it.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `/mail` | Show the mailbox and the sending rules |
-| `/mail setup` | Set the server, access token, mailbox and sending rules |
-| `/mail rules` | Change the sending rules |
+| `/mail` | Show which mailbox is connected |
+| `/mail setup` | Set the server, access token and mailbox |
 | `/mail connect` | Connect again and check for new email |
 | `/mail disconnect` | Stop receiving email in this session |
 | `/mail forget` | Remove this project's mailbox settings, and the shared token if you choose |

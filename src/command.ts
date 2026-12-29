@@ -2,17 +2,15 @@ import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import type { AutocompleteItem } from "@earendil-works/pi-tui";
 import type { Account, AccountStore } from "./account.ts";
 import { describeError, MailServer } from "./mail-server.ts";
-import type { SendingRules } from "./rules.ts";
 import { SecretPrompt } from "./secret-prompt.ts";
 import { NO_INBOX, statusLine, type MailSession } from "./session.ts";
-import { askForAccount, askForRules, type Questions } from "./setup.ts";
+import { askForAccount, type Questions } from "./setup.ts";
 
-export type MailAction = "status" | "setup" | "rules" | "connect" | "disconnect" | "forget";
+export type MailAction = "status" | "setup" | "connect" | "disconnect" | "forget";
 
 const DESCRIPTIONS = new Map<MailAction, string>([
-  ["status", "Show the mailbox and the sending rules"],
-  ["setup", "Set the server, the access token, this project's mailbox and the sending rules"],
-  ["rules", "Change who agents may write to"],
+  ["status", "Show which mailbox is connected"],
+  ["setup", "Set the server, the access token and this project's mailbox"],
   ["connect", "Connect again and check for new email"],
   ["disconnect", "Stop receiving email in this session"],
   ["forget", "Remove this project's mailbox settings"],
@@ -58,29 +56,12 @@ function savedAccount(store: AccountStore): Partial<Account> {
   return { ...attempt(() => store.load()), server: attempt(() => store.server()) } as Partial<Account>;
 }
 
-function describeRules({ replies, newEmails, approved }: SendingRules): string {
-  const replyText = { send: "sent without asking, only to the original sender", ask: "you approve each one", off: "drafts only" }[replies];
-  const exceptions = approved.length > 0 ? `, except to ${approved.join(", ")}` : "";
-  const newText = { ask: `you approve each one${exceptions}`, off: "drafts only" }[newEmails];
-  return `Replies: ${replyText}\nNew emails: ${newText}`;
-}
-
 async function setup(ctx: ExtensionCommandContext, session: MailSession): Promise<string> {
   const { root, store } = projectOf(session);
   const account = await askForAccount(questionsIn(ctx), savedAccount(store), server => new MailServer(server).mailboxes());
   if (!account) { return UNCHANGED; }
   session.use(account, root);
-  return `New email to ${account.mailbox.address} now arrives in the inbox.\n${describeRules(account.mailbox.rules)}\nThe access token is saved in ${store.serverPath}, readable only by you, and shared by your projects.`;
-}
-
-async function changeRules(ctx: ExtensionCommandContext, session: MailSession): Promise<string> {
-  const { root, store } = projectOf(session);
-  const account = store.load();
-  if (!account) { return NOT_SET_UP; }
-  const rules = await askForRules(questionsIn(ctx), account.mailbox.rules);
-  if (!rules) { return UNCHANGED; }
-  session.use({ ...account, mailbox: { ...account.mailbox, rules } }, root);
-  return describeRules(rules);
+  return `New email to ${account.mailbox.address} now arrives in the inbox.\nThe access token is saved in ${store.serverPath}, readable only by you, and shared by your projects.`;
 }
 
 function describeStatus(session: MailSession): string {
@@ -88,7 +69,7 @@ function describeStatus(session: MailSession): string {
   const account = store.load();
   if (!account) { return NOT_SET_UP; }
   const state = session.active ? statusLine(session.active.watcher.status()) : "Not connected. Use /mail connect.";
-  return `${account.mailbox.address} on ${account.server.serverUrl}\n${describeRules(account.mailbox.rules)}\n${state}`;
+  return `${account.mailbox.address} on ${account.server.serverUrl}\n${state}`;
 }
 
 async function forget(ctx: ExtensionCommandContext, session: MailSession): Promise<string> {
@@ -106,7 +87,6 @@ function perform(action: MailAction, ctx: ExtensionCommandContext, session: Mail
   switch (action) {
     case "status": return describeStatus(session);
     case "setup": return setup(ctx, session);
-    case "rules": return changeRules(ctx, session);
     case "connect":
       projectOf(session);
       return session.connect() ? "Checking for new email." : NOT_SET_UP;

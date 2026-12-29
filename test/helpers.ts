@@ -29,7 +29,7 @@ export async function until(condition: () => boolean, timeoutMs = 8_000): Promis
 
 export const account: Account = {
   server: { serverUrl: "https://inbox.example.com", clientId: "id.access", clientSecret: "secret" },
-  mailbox: { address: "shop@example.com", rules: { replies: "send", newEmails: "ask", approved: [] } },
+  mailbox: { address: "shop@example.com" },
 };
 
 export function email(id: string, changes: Partial<Email> = {}): Email {

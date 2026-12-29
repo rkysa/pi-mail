@@ -117,7 +117,7 @@ test("a change that cannot be saved is not acknowledged, and other sources are i
 test("new settings replace the open mailbox", t => {
   const { session, store, opened } = setup(t);
   session.inboxReady(projectRoot);
-  const next = { ...account, mailbox: { ...account.mailbox, address: "new@example.com" } };
+  const next = { ...account, mailbox: { address: "new@example.com" } };
   session.use(next, projectRoot);
   assert.equal(nth(opened, 0).running, false);
   assert.equal(nth(opened, 1).running, true);
@@ -128,7 +128,7 @@ test("settings entered for a project are not saved after the inbox moved on", t 
   const { session, store } = setup(t);
   session.inboxReady(projectRoot);
   session.inboxClosed();
-  assert.throws(() => session.use({ ...account, mailbox: { ...account.mailbox, address: "new@example.com" } }, projectRoot), /inbox/);
+  assert.throws(() => session.use({ ...account, mailbox: { address: "new@example.com" } }, projectRoot), /inbox/);
   assert.deepEqual(store.load(), account);
 });
 

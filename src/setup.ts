@@ -1,48 +1,10 @@
 import { credential, serverOrigin, type Account, type Mailbox, type ServerAccess } from "./account.ts";
-import { DEFAULT_RULES, parseApproved, type SendingRules } from "./rules.ts";
 
 /** Every question resolves to undefined when the user cancels it. */
 export interface Questions {
   input(title: string, placeholder: string): Promise<string | undefined>;
   secret(title: string): Promise<string | undefined>;
   select(title: string, options: string[]): Promise<string | undefined>;
-}
-
-type Labels<T extends string> = Record<T, string>;
-
-const REPLY_LABELS: Labels<SendingRules["replies"]> = {
-  send: "Send without asking, only to the original sender",
-  ask: "Ask me before every reply",
-  off: "Drafts only, I send them myself",
-};
-
-const NEW_EMAIL_LABELS: Labels<SendingRules["newEmails"]> = {
-  ask: "Ask me first, except for addresses I approve",
-  off: "Drafts only, I send them myself",
-};
-
-async function choose<T extends string>(questions: Questions, title: string, labels: Labels<T>, current: T): Promise<T | undefined> {
-  const values = [current, ...(Object.keys(labels) as T[]).filter(value => value !== current)];
-  const options = values.map(value => value === current ? `${labels[value]} (current)` : labels[value]);
-  const answer = await questions.select(title, options);
-  return answer === undefined ? undefined : values[options.indexOf(answer)];
-}
-
-async function askForApproved(questions: Questions, current: string[]): Promise<string[] | undefined> {
-  const kept = current.length > 0 ? `empty keeps ${current.join(", ")}; "none" clears the list` : "empty for none";
-  const answer = (await questions.input(`Addresses agents may write to without asking (${kept})`, "ana@example.com, @example.org"))?.trim();
-  if (answer === undefined) { return undefined; }
-  if (answer === "") { return current; }
-  return answer.toLowerCase() === "none" ? [] : parseApproved(answer);
-}
-
-export async function askForRules(questions: Questions, current: SendingRules): Promise<SendingRules | undefined> {
-  const replies = await choose(questions, "Replies", REPLY_LABELS, current.replies);
-  if (!replies) { return undefined; }
-  const newEmails = await choose(questions, "New emails", NEW_EMAIL_LABELS, current.newEmails);
-  if (!newEmails) { return undefined; }
-  const approved = newEmails === "off" ? current.approved : await askForApproved(questions, current.approved);
-  return approved && { replies, newEmails, approved };
 }
 
 async function askForCredential(ask: (title: string) => Promise<string | undefined>, name: string, saved: string | undefined): Promise<string | undefined> {
@@ -75,7 +37,5 @@ export async function askForAccount(
   const server = await askForServer(questions, saved.server);
   if (!server) { return undefined; }
   const address = await askForMailbox(questions, await listMailboxes(server), saved.mailbox);
-  if (!address) { return undefined; }
-  const rules = await askForRules(questions, saved.mailbox?.rules ?? DEFAULT_RULES);
-  return rules && { server, mailbox: { address, rules } };
+  return address ? { server, mailbox: { address } } : undefined;
 }
