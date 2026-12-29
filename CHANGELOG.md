@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0
 
 - First version: one Agentic Inbox mailbox per project. New email arrives in pi-inbox and is marked read on the server once it is read or dismissed there.
 - Agents can answer and write email from the project's own mailbox.
