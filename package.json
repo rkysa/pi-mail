@@ -1,0 +1,79 @@
+{
+  "name": "@ranalubis/pi-mail",
+  "version": "0.1.0",
+  "description": "Connects the pi coding agent to an Agentic Inbox mailbox: new email arrives in pi-inbox, and the agent answers within the sending rules you choose.",
+  "keywords": [
+    "pi-package",
+    "pi-extension",
+    "email",
+    "agentic-inbox",
+    "inbox"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rkysa/pi-mail.git"
+  },
+  "homepage": "https://github.com/rkysa/pi-mail#readme",
+  "bugs": {
+    "url": "https://github.com/rkysa/pi-mail/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "author": "Rana Lubis <rana.lubis@gmail.com>",
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src",
+    "skills",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "test": "node --experimental-strip-types --test test/*.test.ts",
+    "test:coverage": "node --experimental-strip-types --experimental-test-coverage --test-coverage-include=\"src/**/*.ts\" --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=lcov.info --test test/*.test.ts",
+    "test:integration": "node --experimental-strip-types --test test/integration/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": ">=24",
+      "onFail": "warn"
+    }
+  },
+  "dependencies": {
+    "html-to-text": "^10.0.1",
+    "htmlparser2": "^10.1.0"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-ai": "1.12.0",
+    "@earendil-works/pi-coding-agent": "1.12.0",
+    "@earendil-works/pi-tui": "1.12.0",
+    "@ranalubis/pi-inbox": "^0.2.0",
+    "@types/html-to-text": "^9.0.4",
+    "@types/node": "^24.19.2",
+    "typescript": "^7.0.2"
+  },
+  "pi": {
+    "extensions": [
+      "./src/index.ts"
+    ],
+    "skills": [
+      "./skills"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*"
+  }
+}
